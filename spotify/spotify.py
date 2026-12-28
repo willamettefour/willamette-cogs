@@ -1,41 +1,34 @@
-from datetime import datetime, timezone
-from reactionmenu import ViewMenu, ViewButton 
-from redbot.core import commands
-from redbot.core.utils.chat_formatting import pagify
+import asyncio
 import discord
 import lyricsgenius
 import random
+
+from datetime import datetime, timezone
+from reactionmenu import ViewMenu, ViewButton
+
+from redbot.core import commands
+from redbot.core.utils.chat_formatting import pagify
 
 class Spotify(commands.Cog):
     """Spotify commands."""
 
     def __init__(self, bot):
         self.bot = bot
-        global fuck_you
-        fuck_you = [115238234778370049, 416268491197513738, 598277022787043370, 644027020023693312, 651975050114891779, 778802790843678740, 792842038332358656, 855292122017169420, 1191423677397475428]
+
+    async def red_delete_data_for_user(self, *, requester, user_id: int) -> None:
+        pass
 
     async def lyric_scraping(self, ctx, artist, song):
         rapgenius = await self.bot.get_shared_api_tokens("genius")
         if rapgenius.get("access_token") is None:
-            if ctx.author is ctx.guild.owner:
+            if await self.bot.is_owner(ctx.author) is True:
                 return await ctx.send(f"you haven't set a genius api key! get one at https://genius.com/api-clients, then use {ctx.prefix}set api genius access_token,<your access token>")
             else:
                 return await ctx.send(f"the bot owner hasn't set a genius api key; contact them to get spotify lyrics")
         genius = lyricsgenius.Genius(rapgenius["access_token"])
-        song = genius.search_song(song, artist[0])
-        if song:
-            try:
-                for singer in artist:
-                    if singer in song.artist:
-                        lyrics = song.lyrics
-                        for substring in ["Read More", "Lyrics"]:
-                            if substring in lyrics:
-                                lyrics = song.lyrics.split(substring, 1)[1]
-                        
-                    else:
-                        lyrics = ""
-            except AttributeError:
-                lyrics = ""
+        result = await asyncio.to_thread(genius.search_song, song, artist[0])
+        if result:
+            lyrics = result.lyrics
         else:
             lyrics = ""
         return lyrics
@@ -53,8 +46,6 @@ class Spotify(commands.Cog):
         """   
         if member is None:
             member = ctx.author
-        if member.id in fuck_you:
-            return await ctx.send("no 💖")
         spot = next((activity for activity in member.activities if isinstance(activity, discord.Spotify)), None)
         if spot is None:
             await ctx.send(f"{member.name} is not listening to Spotify")
@@ -79,12 +70,6 @@ class Spotify(commands.Cog):
             numero += 1
         space = " "
         embed = discord.Embed(title=spot.title, description=f"{artist}\n`{human_start}`{space}{the_bar}{space}`{human_end}`", color=0x1db954, url=f"https://open.spotify.com/track/{spot.track_id}")
-        if member.avatar is None:
-            url = member.default_avatar
-        else:
-            url = str(member.display_avatar.replace(size=2048, static_format="webp"))
-            if member.display_avatar.is_animated() is False:
-                url += "&quality=lossless"
         embed.set_author(name=f"{member.name}'s Spotify", icon_url="https://cdn.discordapp.com/emojis/850498251663736872.webp?size=128&quality=lossless")
         embed.set_thumbnail(url=spot.album_cover_url)
         if ctx.author.avatar is None:
@@ -103,8 +88,6 @@ class Spotify(commands.Cog):
         """Returns lyrics for a song being played by a member on Spotify"""
         if member is None:
             member = ctx.author
-        if member.id in fuck_you:
-            return await ctx.send("no 💖")
         spot = next((activity for activity in member.activities if isinstance(activity, discord.Spotify)), None)
         if spot is None:
             return await ctx.send(f"{member.name} is not listening to Spotify")
@@ -120,7 +103,8 @@ class Spotify(commands.Cog):
             "Little Creatures (Deluxe Version)":" - 2005 Remaster",
             "The Best of Talking Heads":" - 2003 Remaster",
             "Un Día Normal (20th Anniversary Remastered)":" - Remastered 2022",
-            "Whenever You Need Somebody (Deluxe Edition - 2022 Remaster)":" (2022 Remaster)"}
+            "Whenever You Need Somebody (Deluxe Edition - 2022 Remaster)":" (2022 Remaster)",
+            "How To Dismantle An Atomic Bomb (Remastered 2024)":" - Remastered 2024"}
             artist_exceptions = {"Noel Gallagher's High Flying Birds":"Noel Gallagher", 
             "Liam Gallagher & John Squire":"Liam Gallagher"}
             try:
@@ -142,12 +126,12 @@ class Spotify(commands.Cog):
             paged_content = [p for p in pagify(lyrics, page_length=1024)]
             for index, page in enumerate(paged_content):
                 embed = discord.Embed(color = await ctx.embed_color(), description=page, title=spot.title)
-                embed.set_author(name="song lyrics", icon_url="https://willamette.is-a-cool-femboy.xyz/7AwVlgoQd.webp")
-                if "Eminem" in spot.artists and random.choice(99) == 69:
+                embed.set_author(name="song lyrics", icon_url="https://willamette.is-a-cool-femboy.xyz/7ZD4mTqaA.webp")
+                if "Eminem" in spot.artists and random.choice(range(100)) == 69:
                     embed.set_thumbnail(url="https://cdn.discordapp.com/attachments/745509182559748237/1279949791098568746/file-67.gif")
                 else:
                     embed.set_thumbnail(url=spot.album_cover_url)
-                embed.set_footer(text=f"\nsearched genius for \"{spot.artists[0]} {spot.title}\"", icon_url="https://willamette.is-a-cool-femboy.xyz/7AwUUzUaO.webp")
+                embed.set_footer(text=f"\nsearched genius for \"{spot.artists[0]} {spot.title}\"", icon_url="https://willamette.is-a-cool-femboy.xyz/7ZD4pOWBn.webp")
                 paged_embeds.append(embed)
             if len(paged_embeds) >= 2:
                 time = spot.end - datetime.now(timezone.utc)

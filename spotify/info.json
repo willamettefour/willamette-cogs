@@ -1,10 +1,17 @@
 {
   "author": ["willamette"],
   "description": "Gets info/lyrics based on what's playing on a member's Spotify.",
-  "install_msg": "thanks for installing `spotify`! make sure to set your Genius API access token using [p]set api genius access_token,<your access token>",
+  "install_msg": "thanks for installing `spotify`! make sure to set your Genius API access token using [p]set api genius access_token for lyrics",
   "short": "Spotify commands.",
   "end_user_data_statement": "This cog does not persistently store data or metadata about users.",
   "min_bot_version": "3.5.0",
   "requirements": ["reactionmenu>=3.0.0", "lyricsgenius"],
-  "tags": ["spotify", "lyrics"]
+  "min_python_version": [3, 11, 0],
+  "permissions": ["embed_links"],
+  "tags": ["spotify", "lyrics"],
+  "required_privileged_intents": {
+	  "presences": "Needed to see what members are playing on Spotify.",
+	  "members": "Needed to read members' activities.",
+	  "message_content": "Needed for pagified lyrics."
+	  }
 }
